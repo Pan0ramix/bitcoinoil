@@ -293,6 +293,10 @@ The file `src/test/data/p2mr_signing_vectors.json` holds three vectors:
 | `p2mr_2in_1out` | 2 P2MR inputs (`pq_a`, `pq_b`) to 1 P2MR output |
 | `p2wpkh_and_p2mr_in` | a P2WPKH input (ECDSA) and a P2MR input to a P2MR and an `OP_RETURN` output, nLockTime 200000 |
 
+Byte order: every hash in the vectors (leaf hashes, Merkle root, sighash and
+its intermediate hashes) is given as raw bytes, in the order it is hashed or
+signed. Only `txid` and `wtxid` use the usual RPC display order (byte-reversed).
+
 Each vector has:
 
 - `keys`: for SLH-DSA keys the three seeds, `sk`, `pk`, `leaf_script`,
