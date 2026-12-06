@@ -21,6 +21,7 @@ JSON_TEST_FILES = \
   test/data/blockfilters.json \
   test/data/key_io_valid.json \
   test/data/key_io_invalid.json \
+  test/data/p2mr_signing_vectors.json \
   test/data/rpc_psbt.json \
   test/data/script_tests.json \
   test/data/sighash.json \
@@ -124,6 +125,7 @@ BITCOINOIL_TESTS =\
   test/net_tests.cpp \
   test/netbase_tests.cpp \
   test/orphanage_tests.cpp \
+  test/p2mr_signing_tests.cpp \
   test/p2mr_tests.cpp \
   test/p2mr_wallet_tests.cpp \
   test/slhdsa_acvp_tests.cpp \

@@ -286,6 +286,8 @@ are removed.
 
 ## Notes for wallet and protocol developers
 
+- To build and sign P2MR spends with your own code (key format, leaf, control
+  block, witness, sighash, test vectors), see [p2mr-signing.md](p2mr-signing.md).
 - A P2MR output commits to a Merkle tree of leaves. Never create a tree of
   depth 0 (a single leaf whose control block has no sibling): as in BIP 360
   such an output can be spent by anyone until the switch-off, and is frozen
