@@ -7,8 +7,8 @@ of them has to do.
 **Status: no activation height is set on mainnet.** Until one is, none of the
 consensus rules described here is in force there. The only difference from
 v25.3.3 is a relay policy (see "Known limitations"). Testnet, a private
-rehearsal network, has a fixed short schedule: PQHeight 300, Phase A 340,
-switch-off 1,900 (see "Testing on testnet").
+rehearsal network, has a fixed short schedule: PQHeight 180, Phase A 190,
+switch-off 295 (see "Testing on testnet").
 
 ## Summary
 
@@ -359,13 +359,17 @@ not relayed.
 ## Testing on testnet
 
 Testnet is a private network for the pool and node rehearsal; it has no seeds
-and restarts from genesis for each rehearsal. Its schedule is fixed in the
-code, not by options: guard window from block 1, PQHeight 300, Phase A 340
-(40 blocks, about 4 hours), switch-off 1,900. The switch-off comes as early as
-the start-up check allows (Phase A + 100 blocks of coinbase maturity + 1,440
-blocks), plus 20 blocks: about 6.5 days after Phase A. The `testnet3` folder of a
-data directory from an earlier testnet chain must be deleted.
-See `contrib/pq-testing/TESTNET-REHEARSAL.md`.
+and restarts from genesis for each rehearsal. It rehearses the rules, not
+mainnet's timing: 1-minute blocks and a 2-minute ASERT half-life, so that the
+whole rehearsal, genesis to switch-off, takes about 2 hours 15 minutes. Its
+schedule is fixed in the code, not by options: guard window from block 1,
+PQHeight 180, Phase A 190, switch-off 295. Testnet requires only 5 blocks after
+the last classical coinbase matures (block 189 matures at 289) instead of
+mainnet's 1,440; no coinbase can still be immature at the switch-off on either
+network. Rewards from PQHeight on mature only around the switch-off, so
+payouts from P2MR coins are rehearsed with coins received by transaction. The
+`testnet3` folder of a data directory from an earlier testnet chain must be
+deleted. See `contrib/pq-testing/TESTNET-REHEARSAL.md`.
 
 ## Testing on regtest
 

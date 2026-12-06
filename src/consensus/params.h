@@ -212,14 +212,18 @@ struct Params {
     /** Blocks the classical switch-off must leave after Phase A, on top of the coinbase maturity.
      *  From Phase A every coinbase output is P2MR, so the last classical coinbase is in block
      *  PQPhaseAHeight - 1. With this gap it matures and its owner still has about a day of blocks to
-     *  migrate it: no mined coin can be frozen while immature. */
+     *  migrate it: no mined coin can be frozen while immature. Mainnet's value (and the default). */
     static constexpr int PQ_MIN_BLOCKS_AFTER_MATURITY{1440};
+    /** This network's minimum of those blocks, used by IsPQScheduleSane. PQ_MIN_BLOCKS_AFTER_MATURITY
+     *  except on testnet, a short rehearsal network, where only a few blocks are kept. Never below 1: the
+     *  last classical coinbase must have matured before the switch-off freezes it. */
+    int nPQMinBlocksAfterMaturity{PQ_MIN_BLOCKS_AFTER_MATURITY};
     /** Default distance of Phase A from PQHeight: about 8 days (2,016 blocks at 6 minutes). */
     static constexpr int PQ_DEFAULT_PHASE_A_DELAY{2016};
     /** Default distance of the classical switch-off from PQHeight: about 4 weeks (6,720 blocks, 28 days of
      *  240 blocks). It must leave the maturity gap after Phase A (checked in kernel/chainparams.cpp). */
     static constexpr int PQ_DEFAULT_EC_OFF_DELAY{6720};
-    /** Whether the three heights are ordered and leave that gap, and segwit, BIP65 and CSV are active by
+    /** Whether the three heights are ordered and leave the network's gap (nPQMinBlocksAfterMaturity), and segwit, BIP65 and CSV are active by
      *  PQHeight. A disabled upgrade is sane. Checked at
      *  start-up for mainnet and testnet; regtest may use shorter schedules for tests. */
     bool IsPQScheduleSane(int coinbase_maturity) const
@@ -233,7 +237,8 @@ struct Params {
         if (PQHeight < BIP65Height || PQHeight < CSVHeight) return false;
         if (PQPhaseAHeight < 1) return false; // the genesis block pays a classical script
         if (PQHeight > PQPhaseAHeight || PQPhaseAHeight > PQECOffHeight) return false;
-        return int64_t{PQECOffHeight} - PQPhaseAHeight >= int64_t{coinbase_maturity} + PQ_MIN_BLOCKS_AFTER_MATURITY;
+        if (nPQMinBlocksAfterMaturity < 1) return false;
+        return int64_t{PQECOffHeight} - PQPhaseAHeight >= int64_t{coinbase_maturity} + nPQMinBlocksAfterMaturity;
     }
     /** Blocks just below PQHeight in which no P2MR output may be created (`pq-output-premature`). Below
      *  PQHeight a witness v2 output is spendable by anyone. Wallets start paying to P2MR when the next

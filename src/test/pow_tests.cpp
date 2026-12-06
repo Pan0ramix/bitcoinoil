@@ -11,6 +11,8 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <memory>
 #include <vector>
 
@@ -326,6 +328,63 @@ BOOST_AUTO_TEST_CASE(asert_activation_and_anchor)
     BOOST_CHECK(GetNextWorkRequired(branch, &header, consensus) != bits);
     consensus.nAsertHeight = Consensus::ASERT_DISABLED;
     BOOST_CHECK_EQUAL(GetNextWorkRequired(branch, &header, consensus), bits);
+}
+
+/** Testnet rehearsal: blocks 1 to 109 at minimum difficulty, then merge-mining pools with 2^log2_hashrate times
+ *  the hashrate that finds a minimum-difficulty block every 60 s. Each block takes its expected solve time, at
+ *  least 1 s (pool latency). Returns the block intervals by height and the time of each block. */
+static void SimulateTestnetRamp(const Consensus::Params& consensus, int log2_hashrate, int last_height,
+                                std::vector<int64_t>& interval, std::vector<int64_t>& time)
+{
+    const arith_uint256 pow_limit{UintToArith256(consensus.powLimit)};
+    const uint32_t limit_bits{pow_limit.GetCompact()};
+    AsertChain chain;
+    int64_t t{1765000000};
+    interval.assign(last_height + 1, 0);
+    time.assign(last_height + 1, 0);
+    chain.Add(t, limit_bits); // genesis
+    time[0] = t;
+    CBlockHeader header;
+    for (int h = 1; h <= last_height; ++h) {
+        const CBlockIndex* tip{chain.blocks.back().get()};
+        header.nTime = tip->GetBlockTime() + 1;
+        const uint32_t bits{GetNextWorkRequired(tip, &header, consensus)};
+        arith_uint256 target;
+        target.SetCompact(bits);
+        const double difficulty{pow_limit.getdouble() / target.getdouble()};
+        const double solve{consensus.nPowTargetSpacing * difficulty / std::ldexp(1.0, log2_hashrate)};
+        interval[h] = std::max<int64_t>(1, std::llround(solve));
+        t += interval[h];
+        time[h] = t;
+        chain.Add(t, bits);
+    }
+}
+
+BOOST_AUTO_TEST_CASE(testnet_asert_ramp)
+{
+    const auto chainParams = CreateChainParams(*m_node.args, CBaseChainParams::TESTNET);
+    const Consensus::Params& consensus{chainParams->GetConsensus()};
+    BOOST_CHECK_EQUAL(consensus.nPowTargetSpacing, 60);
+    BOOST_CHECK_EQUAL(consensus.nAsertHalfLife, 120);
+    BOOST_CHECK_EQUAL(consensus.nAsertHeight, 110);
+    const int last{consensus.PQECOffHeight};
+    for (const int log2_hashrate : {20, 24, 26, 30}) {
+        std::vector<int64_t> interval, time;
+        SimulateTestnetRamp(consensus, log2_hashrate, last, interval, time);
+        // Settled: from this height on, every interval is within 45 to 75 s.
+        int settled{last + 1};
+        for (int h = last; h > consensus.nAsertHeight; --h) {
+            if (interval[h] < 45 || interval[h] > 75) break;
+            settled = h;
+        }
+        BOOST_TEST_MESSAGE(strprintf("testnet ramp 2^%d: settled at height %d (%d s after block 109); block 180 at +%d min, 190 at +%d min, %d at +%d min after block 109; interval at 180: %d s",
+                                     log2_hashrate, settled, time[settled] - time[109],
+                                     (time[180] - time[109]) / 60, (time[190] - time[109]) / 60, last, (time[last] - time[109]) / 60, interval[180]));
+        // Settled before PQHeight even at 2^30 (about 75 PH/s); at 2^26 (about 5 PH/s) with 15 blocks to spare.
+        BOOST_CHECK_LT(settled, log2_hashrate <= 26 ? consensus.PQHeight - 10 : consensus.PQHeight);
+        BOOST_CHECK_GE(interval[consensus.PQHeight], 45);
+        BOOST_CHECK_LE(interval[consensus.PQHeight], 75);
+    }
 }
 
 BOOST_AUTO_TEST_CASE(ChainParams_MAIN_sanity)

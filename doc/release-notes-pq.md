@@ -11,8 +11,10 @@ No activation heights are set
 
 **No activation height is set on mainnet.** None of the consensus rules below
 is in force there, and the node validates blocks as v25.3.3 does. Testnet, a
-private rehearsal network, has a fixed short schedule (PQHeight 300, Phase A
-340, switch-off 1,900; see `contrib/pq-testing/TESTNET-REHEARSAL.md`).
+private rehearsal network, has a fixed short schedule (PQHeight 180, Phase A
+190, switch-off 295), 1-minute blocks and a 2-minute ASERT half-life, so that
+the whole rehearsal takes about 2 hours 15 minutes; it rehearses the rules,
+not mainnet's timing (see `contrib/pq-testing/TESTNET-REHEARSAL.md`).
 The one difference is a relay policy (see "Relay policy"). The upgrade can be
 tried on regtest with `-pqheight`, `-pqphaseadelay` and `-pqecoffdelay`, or
 with `contrib/pq-testing/pq-regtest-walkthrough.sh`. A later release will set

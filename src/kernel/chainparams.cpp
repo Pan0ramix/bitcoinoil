@@ -121,6 +121,8 @@ public:
         consensus.nAsertHeight = Consensus::MAINNET_ASERT_MWEB_HEIGHT;
         consensus.nAsertHalfLife = Consensus::ASERT_HALF_LIFE;
         consensus.MWEBHeight = Consensus::MAINNET_ASERT_MWEB_HEIGHT;
+        // BTCOIL-PQ-001: the full migration gap after maturity (about 6 days).
+        consensus.nPQMinBlocksAfterMaturity = Consensus::Params::PQ_MIN_BLOCKS_AFTER_MATURITY;
 
         /**
          * The message start string is designed to be unlikely to occur in normal data.
@@ -216,8 +218,10 @@ public:
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
         consensus.powLimit = uint256S("00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
-        consensus.nPowTargetTimespan =  24 * 60;
-        consensus.nPowTargetSpacing = 6 * 60;
+        // One-minute blocks, so that a rehearsal of every stage fits in a couple of hours. Mainnet's
+        // 6-minute timing is not rehearsed, only its rules. Four blocks per interval, as before.
+        consensus.nPowTargetTimespan = 4 * 60;
+        consensus.nPowTargetSpacing = 60;
         consensus.fPowAllowMinDifficultyBlocks = true;
         consensus.fPowNoRetargeting = false;
         consensus.nRuleChangeActivationThreshold = 1512; // 75% for testchains
@@ -249,16 +253,21 @@ public:
         // below the LWMA window (116 blocks), so every block before it is at minimum
         // difficulty and the rehearsal needs very little hashrate to get there.
         consensus.nAsertHeight = 110;
-        consensus.nAsertHalfLife = Consensus::ASERT_HALF_LIFE;
+        // The anchor (block 109) is at minimum difficulty. With a 2-minute half-life, merge-mining pools far
+        // above it raise the difficulty one doubling per about 2 fast blocks, so it reaches their hashrate
+        // within about 55 blocks (pow_tests/testnet_asert_ramp). A timestamp ASERT_MAX_FUTURE_BLOCK_TIME
+        // ahead eases the next target by 2^7.5: acceptable on a private rehearsal network only.
+        consensus.nAsertHalfLife = 2 * 60;
         consensus.MWEBHeight = 110;
         // BTCOIL-PQ-001 rehearsal (contrib/pq-testing/TESTNET-REHEARSAL.md). Fixed here, not by option: -pqheight
-        // and the delays stay regtest-only. PQHeight 300 leaves MWEB 190 blocks before it is paused, and the guard
-        // window (PQHeight - 720, clipped to 1) covers the whole run-up. Phase A comes 40 blocks (about 4 hours)
-        // later. The switch-off cannot come sooner than IsPQScheduleSane allows: Phase A + COINBASE_MATURITY +
-        // PQ_MIN_BLOCKS_AFTER_MATURITY (1,540 blocks, about 6.4 days), plus a margin of 20 blocks.
-        consensus.PQHeight = 300;
-        consensus.PQPhaseAHeight = 340;
-        consensus.PQECOffHeight = 1900;
+        // and the delays stay regtest-only. PQHeight 180 is past the difficulty ramp; the guard window
+        // (PQHeight - 720, clipped to 1) covers the whole run-up. Phase A comes 10 blocks later. The switch-off
+        // is the earliest IsPQScheduleSane allows with testnet's 5-block gap after maturity: the last classical
+        // coinbase (block 189) matures at 289, and can be moved in blocks 289 to 294.
+        consensus.nPQMinBlocksAfterMaturity = 5;
+        consensus.PQHeight = 180;
+        consensus.PQPhaseAHeight = 190;
+        consensus.PQECOffHeight = 190 + COINBASE_MATURITY + 5;
 
         pchMessageStart[0] = 0x27;
         pchMessageStart[1] = 0x7b;
@@ -569,7 +578,7 @@ public:
             // BTCOIL-PQ-001: allowed on regtest so that tests run through the stages in a few blocks. Mainnet
             // and testnet refuse such a schedule.
             LogPrintf("Warning: this regtest post-quantum schedule (%d, %d, %d) would not be accepted on mainnet: the stages must be ordered, start at or after segwit, BIP65 (CHECKLOCKTIMEVERIFY) and CSV (or their opcodes do nothing in P2MR script leaves at first), and leave at least %d blocks between Phase A and the classical switch-off.\n",
-                      consensus.PQHeight, consensus.PQPhaseAHeight, consensus.PQECOffHeight, COINBASE_MATURITY + Consensus::Params::PQ_MIN_BLOCKS_AFTER_MATURITY);
+                      consensus.PQHeight, consensus.PQPhaseAHeight, consensus.PQECOffHeight, COINBASE_MATURITY + consensus.nPQMinBlocksAfterMaturity);
         }
 
         genesis = CreateGenesisBlock(1729360338, 0, 0x207fffff, 1, 50 * COIN);

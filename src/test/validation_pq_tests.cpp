@@ -476,22 +476,42 @@ BOOST_AUTO_TEST_CASE(pq_schedule_sanity)
     // The live networks pass the check (it is also asserted when their parameters are built).
     BOOST_CHECK(CChainParams::Main()->GetConsensus().IsPQScheduleSane(COINBASE_MATURITY));
     BOOST_CHECK(CChainParams::TestNet()->GetConsensus().IsPQScheduleSane(COINBASE_MATURITY));
-    // Mainnet has no height yet. Testnet carries the rehearsal schedule: past ASERT and MWEB, the guard window
-    // over the whole run-up, and the switch-off no sooner than the maturity gap allows (plus a 20-block margin).
+    // Mainnet has no height yet and keeps the full migration gap. Testnet carries the rehearsal schedule:
+    // past ASERT and MWEB, the guard window over the whole run-up, and the switch-off as early as its
+    // 5-block gap after maturity allows.
     const auto main_params{CChainParams::Main()};
     const Consensus::Params& main{main_params->GetConsensus()};
     BOOST_CHECK_EQUAL(main.PQHeight, std::numeric_limits<int>::max());
     BOOST_CHECK_EQUAL(main.PQPhaseAHeight, std::numeric_limits<int>::max());
     BOOST_CHECK_EQUAL(main.PQECOffHeight, std::numeric_limits<int>::max());
+    BOOST_CHECK_EQUAL(main.nPQMinBlocksAfterMaturity, Consensus::Params::PQ_MIN_BLOCKS_AFTER_MATURITY);
     const auto test_params{CChainParams::TestNet()};
     const Consensus::Params& test{test_params->GetConsensus()};
-    BOOST_CHECK_EQUAL(test.PQHeight, 300);
-    BOOST_CHECK_EQUAL(test.PQPhaseAHeight, 340);
-    BOOST_CHECK_EQUAL(test.PQECOffHeight, 1900);
+    BOOST_CHECK_EQUAL(test.PQHeight, 180);
+    BOOST_CHECK_EQUAL(test.PQPhaseAHeight, 190);
+    BOOST_CHECK_EQUAL(test.PQECOffHeight, 295);
+    BOOST_CHECK_EQUAL(test.nPQMinBlocksAfterMaturity, 5);
     BOOST_CHECK_GT(test.PQHeight, test.MWEBHeight);
     BOOST_CHECK_GT(test.PQHeight, test.nAsertHeight);
     BOOST_CHECK_EQUAL(test.PQFirstRuleHeight(), 1);
-    BOOST_CHECK_EQUAL(test.PQECOffHeight - test.PQPhaseAHeight, min_gap + 20);
+    BOOST_CHECK_EQUAL(test.PQECOffHeight - test.PQPhaseAHeight, COINBASE_MATURITY + test.nPQMinBlocksAfterMaturity);
+    // Testnet's schedule is sane only under its own gap: mainnet's would refuse it.
+    Consensus::Params t{test};
+    t.nPQMinBlocksAfterMaturity = Consensus::Params::PQ_MIN_BLOCKS_AFTER_MATURITY;
+    BOOST_CHECK(!t.IsPQScheduleSane(COINBASE_MATURITY));
+    // One block less than the gap is refused; so is a gap of 0, which would let the switch-off freeze the
+    // last classical coinbase in the block where it matures.
+    t = test;
+    --t.PQECOffHeight;
+    BOOST_CHECK(!t.IsPQScheduleSane(COINBASE_MATURITY));
+    t = test;
+    t.nPQMinBlocksAfterMaturity = 0;
+    t.PQECOffHeight = t.PQPhaseAHeight + COINBASE_MATURITY;
+    BOOST_CHECK(!t.IsPQScheduleSane(COINBASE_MATURITY));
+    t.nPQMinBlocksAfterMaturity = 1;
+    BOOST_CHECK(!t.IsPQScheduleSane(COINBASE_MATURITY));
+    ++t.PQECOffHeight;
+    BOOST_CHECK(t.IsPQScheduleSane(COINBASE_MATURITY));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
