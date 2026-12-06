@@ -246,7 +246,7 @@ are removed.
   `getauxblock` keeps its payout address until the coinbase of a connected
   block pays it, also when its template is submitted with `submitauxblock`;
   an unrelated block does not use up the address.
-- Block weight limits are unchanged. One post-quantum input takes about 8,150
+- Block weight limits are unchanged. One post-quantum input takes 8,092
   weight units, so a block holds at most about 490. Verified signatures are
   cached between the mempool and the block.
 
