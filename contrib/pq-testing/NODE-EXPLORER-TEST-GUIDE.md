@@ -4,6 +4,8 @@ This guide is for people who run BTCO infrastructure: a full node, a block explo
 
 Pool operators: see [POOL-TEST-GUIDE.md](POOL-TEST-GUIDE.md).
 
+Testnet rehearsal of the whole schedule with real blocks: see [TESTNET-REHEARSAL.md](TESTNET-REHEARSAL.md).
+
 ## What changes (summary)
 
 New output type **P2MR** (BIP 360, witness version 2). Spends are signed with SLH-DSA-SHA2-128s (NIST FIPS 205), a hash-based signature that relies only on SHA-256.
@@ -165,4 +167,4 @@ Comment on https://github.com/escapeneo/bitcoinoil/pull/27 with:
 6. Reorgs: did everything follow?
 7. Any error message, copied in full.
 
-No mainnet or testnet height is set yet. It will be agreed with node, explorer and pool operators before anything goes live.
+No mainnet height is set yet. It will be agreed with node, explorer and pool operators before anything goes live.

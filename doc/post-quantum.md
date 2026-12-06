@@ -4,9 +4,11 @@ This document is for node operators, miners, pools, exchanges and wallet
 users. It describes what the post-quantum upgrade changes, when, and what each
 of them has to do.
 
-**Status: no activation height is set on mainnet or testnet.** Until one is,
-none of the consensus rules described here is in force. The only difference
-from v25.3.3 is a relay policy (see "Known limitations").
+**Status: no activation height is set on mainnet.** Until one is, none of the
+consensus rules described here is in force there. The only difference from
+v25.3.3 is a relay policy (see "Known limitations"). Testnet, a private
+rehearsal network, has a fixed short schedule: PQHeight 300, Phase A 340,
+switch-off 1,900 (see "Testing on testnet").
 
 ## Summary
 
@@ -354,9 +356,20 @@ not relayed.
 - Spending from P2MR needs the BitcoinOil Core wallet until other wallets add
   SLH-DSA.
 
+## Testing on testnet
+
+Testnet is a private network for the pool and node rehearsal; it has no seeds
+and restarts from genesis for each rehearsal. Its schedule is fixed in the
+code, not by options: guard window from block 1, PQHeight 300, Phase A 340
+(40 blocks, about 4 hours), switch-off 1,900. The switch-off comes as early as
+the start-up check allows (Phase A + 100 blocks of coinbase maturity + 1,440
+blocks), plus 20 blocks: about 6.5 days after Phase A. The `testnet3` folder of a
+data directory from an earlier testnet chain must be deleted.
+See `contrib/pq-testing/TESTNET-REHEARSAL.md`.
+
 ## Testing on regtest
 
-Heights can be set only on regtest:
+Heights can be set only on regtest (testnet's are fixed, see above):
 
 ```
 bitcoinoild -regtest -pqheight=110 -pqphaseadelay=5 -pqecoffdelay=10

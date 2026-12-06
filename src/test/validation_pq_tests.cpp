@@ -476,6 +476,22 @@ BOOST_AUTO_TEST_CASE(pq_schedule_sanity)
     // The live networks pass the check (it is also asserted when their parameters are built).
     BOOST_CHECK(CChainParams::Main()->GetConsensus().IsPQScheduleSane(COINBASE_MATURITY));
     BOOST_CHECK(CChainParams::TestNet()->GetConsensus().IsPQScheduleSane(COINBASE_MATURITY));
+    // Mainnet has no height yet. Testnet carries the rehearsal schedule: past ASERT and MWEB, the guard window
+    // over the whole run-up, and the switch-off no sooner than the maturity gap allows (plus a 20-block margin).
+    const auto main_params{CChainParams::Main()};
+    const Consensus::Params& main{main_params->GetConsensus()};
+    BOOST_CHECK_EQUAL(main.PQHeight, std::numeric_limits<int>::max());
+    BOOST_CHECK_EQUAL(main.PQPhaseAHeight, std::numeric_limits<int>::max());
+    BOOST_CHECK_EQUAL(main.PQECOffHeight, std::numeric_limits<int>::max());
+    const auto test_params{CChainParams::TestNet()};
+    const Consensus::Params& test{test_params->GetConsensus()};
+    BOOST_CHECK_EQUAL(test.PQHeight, 300);
+    BOOST_CHECK_EQUAL(test.PQPhaseAHeight, 340);
+    BOOST_CHECK_EQUAL(test.PQECOffHeight, 1900);
+    BOOST_CHECK_GT(test.PQHeight, test.MWEBHeight);
+    BOOST_CHECK_GT(test.PQHeight, test.nAsertHeight);
+    BOOST_CHECK_EQUAL(test.PQFirstRuleHeight(), 1);
+    BOOST_CHECK_EQUAL(test.PQECOffHeight - test.PQPhaseAHeight, min_gap + 20);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

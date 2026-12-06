@@ -251,6 +251,14 @@ public:
         consensus.nAsertHeight = 110;
         consensus.nAsertHalfLife = Consensus::ASERT_HALF_LIFE;
         consensus.MWEBHeight = 110;
+        // BTCOIL-PQ-001 rehearsal (contrib/pq-testing/TESTNET-REHEARSAL.md). Fixed here, not by option: -pqheight
+        // and the delays stay regtest-only. PQHeight 300 leaves MWEB 190 blocks before it is paused, and the guard
+        // window (PQHeight - 720, clipped to 1) covers the whole run-up. Phase A comes 40 blocks (about 4 hours)
+        // later. The switch-off cannot come sooner than IsPQScheduleSane allows: Phase A + COINBASE_MATURITY +
+        // PQ_MIN_BLOCKS_AFTER_MATURITY (1,540 blocks, about 6.4 days), plus a margin of 20 blocks.
+        consensus.PQHeight = 300;
+        consensus.PQPhaseAHeight = 340;
+        consensus.PQECOffHeight = 1900;
 
         pchMessageStart[0] = 0x27;
         pchMessageStart[1] = 0x7b;

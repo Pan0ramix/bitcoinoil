@@ -2,6 +2,8 @@
 
 This guide tests the post-quantum (PQ) upgrade against your pool setup. Everything runs on **regtest**, a private test chain on your own machine. It does not touch mainnet, your production node or your wallet. Allow about 1 hour.
 
+Testnet rehearsal of the whole schedule with real merge-mined blocks: see [TESTNET-REHEARSAL.md](TESTNET-REHEARSAL.md).
+
 ## What changes for a pool (summary)
 
 The upgrade activates in three stages, counted from an activation height that has not been set yet:

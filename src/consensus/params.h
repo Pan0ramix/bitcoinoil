@@ -197,7 +197,7 @@ struct Params {
     bool IsAsertEnabled(int height) const { return height >= nAsertHeight; }
 
     /** BTCOIL-PQ-001 post-quantum upgrade. All three are heights of the candidate block.
-     *  Disabled on every network until an activation height is chosen.
+     *  Disabled on mainnet until an activation height is chosen; testnet has a fixed rehearsal schedule.
      *  PQHeight - PQ_PRE_ACTIVATION_GUARD .. PQHeight - 1: no P2MR output may be created.
      *  PQHeight:       P2MR (witness v2) and the SLH-DSA leaf are validated; MWEB is paused
      *                  (no peg-ins, no new MWEB outputs).
